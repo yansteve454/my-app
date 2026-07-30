@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的网站</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #f0f2f5; min-height: 100vh; color: #333;
+    }
+    nav {
+      background: #fff; padding: 0.8rem 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100;
+    }
+    nav h1 { font-size: 1.1rem; }
+    .nav-right { display: flex; gap: 0.5rem; align-items: center; }
+    .container { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 1.2rem;
+    }
+    button {
+      background: #2563eb; color: #fff; border: none;
+      padding: 0.6rem 1.3rem; border-radius: 8px; font-size: 0.95rem;
+      cursor: pointer; transition: background 0.2s;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #e5e7eb; color: #333; }
+    button.secondary:hover { background: #d1d5db; }
+    button.danger { background: #ef4444; }
+    button.danger:hover { background: #dc2626; }
+    button.success { background: #16a34a; }
+    button.success:hover { background: #15803d; }
+    input, textarea {
+      width: 100%; padding: 0.65rem; border: 1px solid #d1d5db;
+      border-radius: 8px; font-size: 0.95rem; margin: 0.4rem 0;
+      font-family: inherit;
+    }
+    .hidden { display: none !important; }
+
+    #chat-box {
+      height: 400px; overflow-y: auto;
+      border: 1px solid #e5e7eb; border-radius: 8px;
+      padding: 1rem; margin-bottom: 0.8rem; background: #fafafa;
+    }
+    .msg {
+      margin-bottom: 0.8rem; padding: 0.6rem 0.9rem;
+      border-radius: 8px; max-width: 80%;
+    }
+    .msg.mine { background: #dbeafe; margin-left: auto; }
+    .msg.other { background: #f3f4f6; }
+    .msg .meta { font-size: 0.75rem; color: #6b7280; margin-bottom: 0.2rem; }
+    .msg .text { word-break: break-word; }
+
+    #admin-panel { margin-top: 1rem; }
+    .user-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 0; border-bottom: 1px solid #e5e7eb;
+    }
+    .user-row:last-child { border-bottom: none; }
+    .user-info { display: flex; flex-direction: column; gap: 0.2rem; }
+    .user-info .email { font-weight: 600; }
+    .role-tag {
+      display: inline-block; font-size: 0.72rem; padding: 0.1em 0.5em;
+      border-radius: 4px; font-weight: 700; width: fit-content;
+    }
+    .role-tag.admin { background: #fef3c7; color: #92400e; }
+    .role-tag.user { background: #e0e7ff; color: #3730a3; }
+    .role-tag.banned { background: #fee2e2; color: #991b1b; }
+
+    .tab-bar { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .tab {
+      padding: 0.5rem 1rem; border-radius: 8px 8px 0 0;
+      cursor: pointer; font-weight: 600; color: #6b7280;
+      border-bottom: 3px solid transparent;
+    }
+    .tab.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+    .alert {
+      padding: 0.8rem 1rem; border-radius: 8px; margin-bottom: 0.8rem;
+      font-size: 0.9rem;
+    }
+    .alert.error { background: #fee2e2; color: #991b1b; }
+    .alert.success { background: #d1fae5; color: #065f46; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>我的网站</h1>
+  <div class="nav-right">
+    <span id="user-display" class="hidden"></span>
+    <button id="btn-logout" class="secondary hidden" onclick="logout()">退出</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div id="auth-section">
+    <div class="card">
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchTab('login')">登录</div>
+        <div class="tab" onclick="switchTab('signup')">注册</div>
+      </div>
+
+      <div id="login-form">
+        <input id="login-email" type="email" placeholder="邮箱">
+        <input id="login-password" type="password" placeholder="密码">
+        <button onclick="doLogin()">登录</button>
+        <div id="login-alert"></div>
+      </div>
+
+      <div id="signup-form" class="hidden">
+        <input id="signup-email" type="email" placeholder="邮箱">
+        <input id="signup-password" type="password" placeholder="密码（至少6位）">
+        <button onclick="doSignup()">注册</button>
+        <div id="signup-alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-section" class="hidden">
+
+    <div class="card">
+      <h2>在线聊天</h2>
+      <div id="banned-alert" class="alert error hidden">
+        你的账号已被封禁，无法发送消息，但仍可查看。
+      </div>
+      <div id="chat-box"></div>
+      <div id="send-area">
+        <textarea id="msg-input" rows="2" placeholder="输入消息..."></textarea>
+        <button onclick="sendMessage()">发送</button>
+      </div>
+    </div>
+
+    <div id="admin-section" class="card hidden">
+      <h2>客服管理面板</h2>
+      <p style="color:#6b7280;font-size:0.9rem;margin-bottom:1rem">
+        在这里管理所有用户，可以封禁或解封账号。
+      </p>
+      <div id="admin-panel"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = 'https://glhgnywjkahjkvztxa.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_PaqKvJW_SUFuMgtSXeD6RA_qbSmpkVD';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null;
+let currentProfile = null;
+let messageSubscription = null;
+
+async function init() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    await loadProfile(user);
+    showApp();
+  } else {
+    showAuth();
+  }
+}
+init();
+
+async function loadProfile(user) {
+  currentUser = user;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single();
+  currentProfile = data;
+}
+
+async function doSignup() {
+  const email = document.getElementById('signup-email').value;
+  const password = document.getElementById('signup-password').value;
+  const alertEl = document.getElementById('signup-alert');
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) {
+    showAlert(alertEl, 'error', error.message);
+  } else {
+    showAlert(alertEl, 'success', '注册成功！请登录。');
+  }
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  const alertEl = document.getElementById('login-alert');
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    showAlert(alertEl, 'error', error.message);
+  } else {
+    await loadProfile(data.user);
+    showApp();
+  }
+}
+
+async function logout() {
+  await supabase.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  if (messageSubscription) {
+    supabase.removeChannel(messageSubscription);
+    messageSubscription = null;
+  }
+  showAuth();
+}
+
+function showAuth() {
+  document.getElementById('auth-section').classList.remove('hidden');
+  document.getElementById('app-section').classList.add('hidden');
+  document.getElementById('user-display').classList.add('hidden');
+  document.getElementById('btn-logout').classList.add('hidden');
+}
+
+function showApp() {
+  document.getElementById('auth-section').classList.add('hidden');
+  document.getElementById('app-section').classList.remove('hidden');
+  document.getElementById('user-display').classList.remove('hidden');
+  document.getElementById('btn-logout').classList.remove('hidden');
+  document.getElementById('user-display').textContent = currentUser.email;
+
+  if (currentProfile && currentProfile.banned) {
+    document.getElementById('banned-alert').classList.remove('hidden');
+    document.getElementById('send-area').classList.add('hidden');
+  }
+
+  if (currentProfile && currentProfile.role === 'admin') {
+    document.getElementById('admin-section').classList.remove('hidden');
+    loadAllUsers();
+  }
+
+  loadMessages();
+  subscribeMessages();
+}
+
+async function loadMessages() {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('*, profiles(email)')
+    .order('created_at', { ascending: true })
+    .limit(100);
+  if (error) { console.error(error); return; }
+
+  const box = document.getElementById('chat-box');
+  box.innerHTML = '';
+  data.forEach(msg => addMessageToBox(msg));
+  box.scrollTop = box.scrollHeight;
+}
+
+function subscribeMessages() {
+  messageSubscription = supabase
+    .channel('messages-channel')
+    .on('postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'messages' },
+      (payload) => {
+        fetchMessageDetail(payload.new.id);
+      }
+    )
+    .subscribe();
+}
+
+async function fetchMessageDetail(msgId) {
+  const { data } = await supabase
+    .from('messages')
+    .select('*, profiles(email)')
+    .eq('id', msgId)
+    .single();
+  if (data) addMessageToBox(data);
+}
+
+function addMessageToBox(msg) {
+  const box = document.getElementById('chat-box');
+  const div = document.createElement('div');
+  const isMine = msg.user_id === currentUser.id;
+  div.className = 'msg ' + (isMine ? 'mine' : 'other');
+  const time = new Date(msg.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  const email = msg.profiles ? msg.profiles.email : '未知用户';
+  div.innerHTML = '<div class="meta">' + email + ' · ' + time + '</div>'
+    + '<div class="text">' + escapeHtml(msg.content) + '</div>';
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const content = input.value.trim();
+  if (!content) return;
+
+  const { error } = await supabase
+    .from('messages')
+    .insert({ user_id: currentUser.id, content: content });
+
+  if (error) {
+    if (error.message.includes('row-level security')) {
+      alert('你的账号已被封禁，无法发送消息。');
+    } else {
+      alert('发送失败：' + error.message);
+    }
+    return;
+  }
+  input.value = '';
+}
+
+async function loadAllUsers() {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) { console.error(error); return; }
+
+  const panel = document.getElementById('admin-panel');
+  panel.innerHTML = '';
+
+  if (data.length === 0) {
+    panel.innerHTML = '<p style="color:#6b7280">暂无用户</p>';
+    return;
+  }
+
+  data.forEach(user => {
+    const row = document.createElement('div');
+    row.className = 'user-row';
+    var roleTag = user.role === 'admin'
+      ? '<span class="role-tag admin">管理员</span>'
+      : '<span class="role-tag user">普通用户</span>';
+    var bannedTag = user.banned
+      ? '<span class="role-tag banned">已封禁</span>'
+      : '';
+    var actionBtn = user.role === 'admin'
+      ? '<span style="color:#6b7280;font-size:0.85rem">不可操作</span>'
+      : user.banned
+        ? '<button class="success" onclick="toggleBan(\'' + user.id + '\', false)">解封</button>'
+        : '<button class="danger" onclick="toggleBan(\'' + user.id + '\', true)">封禁</button>';
+
+    row.innerHTML = '<div class="user-info">'
+      + '<span class="email">' + escapeHtml(user.email || '无邮箱') + '</span>'
+      + '<div>' + roleTag + ' ' + bannedTag + '</div>'
+      + '</div>'
+      + '<div>' + actionBtn + '</div>';
+    panel.appendChild(row);
+  });
+}
+
+async function toggleBan(userId, ban) {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ banned: ban })
+    .eq('id', userId);
+
+  if (error) {
+    alert('操作失败：' + error.message);
+  } else {
+    alert(ban ? '已封禁该用户' : '已解封该用户');
+    loadAllUsers();
+  }
+}
+
+function switchTab(tab) {
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function(t) { t.classList.remove('active'); });
+  event.target.classList.add('active');
+  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('signup-form').classList.toggle('hidden', tab !== 'signup');
+}
+
+function showAlert(el, type, msg) {
+  el.className = 'alert ' + type;
+  el.textContent = msg;
+}
+
+function escapeHtml(text) {
+  var div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
